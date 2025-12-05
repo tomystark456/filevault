@@ -1,0 +1,68 @@
+# Binaries
+/bin/
+/dist/
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Go
+/vendor/
+*.test
+*.out
+*.prof
+*.pprof
+coverage.out
+coverage.html
+coverage/
+
+# Environment
+.env
+.env.local
+.env.*.local
+.envrc
+*.env
+!.env.example
+!.env.template
+
+# IDE
+.idea/
+.vscode/
+.vscode-test/
+.history/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+.DS_Store?
+Thumbs.db
+Desktop.ini
+
+# Generated (keep gen/go in repo after buf generate)
+# gen/go is committed for reproducibility
+
+# TLS certs (generated locally)
+deployments/certs/*.pem
+deployments/certs/*.key
+deployments/certs/*.crt
+deployments/certs/*.csr
+!deployments/certs/.gitkeep
+
+# Docker volumes
+postgres-data/
+.docker/
+docker-compose.override.yml
+
+# Logs
+*.log
+logs/
+
+# Local caches and temp artifacts
+.cache/
+.tmp/
+tmp/
+temp/
+*.tmp
+*.bak
