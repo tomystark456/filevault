@@ -1,0 +1,57 @@
+// FileVault Audit and Logging Service
+// Authors: dyelubay, bsandykb
+syntax = "proto3";
+
+package audit.v1;
+
+option go_package = "github.com/dyelubay/filevault/gen/go/audit/v1;auditv1";
+
+service AuditService {
+  rpc LogAction(LogActionRequest) returns (LogActionResponse);
+  rpc ListAuditLogs(ListAuditLogsRequest) returns (ListAuditLogsResponse);
+}
+
+enum AuditAction {
+  AUDIT_ACTION_UNSPECIFIED = 0;
+  AUDIT_ACTION_UPLOAD = 1;
+  AUDIT_ACTION_EDIT = 2;
+  AUDIT_ACTION_DELETE = 3;
+  AUDIT_ACTION_REVERT = 4;
+  AUDIT_ACTION_PERMISSION_CHANGE = 5;
+  AUDIT_ACTION_LOGIN = 6;
+  AUDIT_ACTION_REGISTER = 7;
+}
+
+message AuditLogEntry {
+  string id = 1;
+  string user_id = 2;
+  string username = 3;
+  AuditAction action = 4;
+  string resource_type = 5;
+  string resource_id = 6;
+  string details = 7;
+  int64 created_at = 8;
+}
+
+message LogActionRequest {
+  string user_id = 1;
+  string username = 2;
+  AuditAction action = 3;
+  string resource_type = 4;
+  string resource_id = 5;
+  string details = 6;
+}
+
+message LogActionResponse {
+  string log_id = 1;
+}
+
+message ListAuditLogsRequest {
+  string user_id = 1;
+  string resource_id = 2;
+  int32 limit = 3;
+}
+
+message ListAuditLogsResponse {
+  repeated AuditLogEntry logs = 1;
+}

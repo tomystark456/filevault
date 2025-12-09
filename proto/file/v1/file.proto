@@ -1,0 +1,83 @@
+// FileVault File Management Service
+// Authors: dyelubay, bsandykb
+syntax = "proto3";
+
+package file.v1;
+
+option go_package = "github.com/dyelubay/filevault/gen/go/file/v1;filev1";
+
+service FileService {
+  rpc UploadFile(UploadFileRequest) returns (UploadFileResponse);
+  rpc GetFile(GetFileRequest) returns (GetFileResponse);
+  rpc ListFiles(ListFilesRequest) returns (ListFilesResponse);
+  rpc DownloadVersion(DownloadVersionRequest) returns (DownloadVersionResponse);
+  rpc DeleteFile(DeleteFileRequest) returns (DeleteFileResponse);
+}
+
+message FileMetadata {
+  string id = 1;
+  string name = 2;
+  string owner_id = 3;
+  string content_type = 4;
+  int32 current_version = 5;
+  int64 size = 6;
+  string latest_hash = 7;
+  int64 created_at = 8;
+  int64 updated_at = 9;
+}
+
+message UploadFileRequest {
+  string user_id = 1;
+  string name = 2;
+  bytes content = 3;
+  string content_type = 4;
+  string comment = 5;
+  int32 expected_version = 6;
+  string file_id = 7;
+}
+
+message UploadFileResponse {
+  FileMetadata file = 1;
+  int32 version_number = 2;
+  string hash = 3;
+  bool deduplicated = 4;
+}
+
+message GetFileRequest {
+  string user_id = 1;
+  string file_id = 2;
+}
+
+message GetFileResponse {
+  FileMetadata file = 1;
+}
+
+message ListFilesRequest {
+  string user_id = 1;
+}
+
+message ListFilesResponse {
+  repeated FileMetadata files = 1;
+}
+
+message DownloadVersionRequest {
+  string user_id = 1;
+  string file_id = 2;
+  int32 version_number = 3;
+}
+
+message DownloadVersionResponse {
+  bytes content = 1;
+  string content_type = 2;
+  string hash = 3;
+  int32 version_number = 4;
+}
+
+message DeleteFileRequest {
+  string user_id = 1;
+  string file_id = 2;
+}
+
+message DeleteFileResponse {
+  bool success = 1;
+}

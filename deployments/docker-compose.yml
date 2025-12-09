@@ -1,0 +1,135 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: filevault
+      POSTGRES_PASSWORD: filevault
+      POSTGRES_DB: filevault
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U filevault -d filevault"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  auth-service:
+    build:
+      context: ..
+      dockerfile: deployments/Dockerfile.service
+      args:
+        SERVICE: auth-service
+    environment:
+      DATABASE_URL: postgres://filevault:filevault@postgres:5432/filevault?sslmode=disable
+      JWT_SECRET: filevault-dev-secret
+      GRPC_PORT: "50051"
+      LOG_LEVEL: info
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  file-service:
+    build:
+      context: ..
+      dockerfile: deployments/Dockerfile.service
+      args:
+        SERVICE: file-service
+    environment:
+      DATABASE_URL: postgres://filevault:filevault@postgres:5432/filevault?sslmode=disable
+      JWT_SECRET: filevault-dev-secret
+      GRPC_PORT: "50052"
+      LOG_LEVEL: info
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  version-service:
+    build:
+      context: ..
+      dockerfile: deployments/Dockerfile.service
+      args:
+        SERVICE: version-service
+    environment:
+      DATABASE_URL: postgres://filevault:filevault@postgres:5432/filevault?sslmode=disable
+      JWT_SECRET: filevault-dev-secret
+      GRPC_PORT: "50053"
+      LOG_LEVEL: info
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  team-service:
+    build:
+      context: ..
+      dockerfile: deployments/Dockerfile.service
+      args:
+        SERVICE: team-service
+    environment:
+      DATABASE_URL: postgres://filevault:filevault@postgres:5432/filevault?sslmode=disable
+      JWT_SECRET: filevault-dev-secret
+      GRPC_PORT: "50054"
+      LOG_LEVEL: info
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  conflict-service:
+    build:
+      context: ..
+      dockerfile: deployments/Dockerfile.service
+      args:
+        SERVICE: conflict-service
+    environment:
+      DATABASE_URL: postgres://filevault:filevault@postgres:5432/filevault?sslmode=disable
+      JWT_SECRET: filevault-dev-secret
+      GRPC_PORT: "50055"
+      LOG_LEVEL: info
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  audit-service:
+    build:
+      context: ..
+      dockerfile: deployments/Dockerfile.service
+      args:
+        SERVICE: audit-service
+    environment:
+      DATABASE_URL: postgres://filevault:filevault@postgres:5432/filevault?sslmode=disable
+      JWT_SECRET: filevault-dev-secret
+      GATEWAY_INTERNAL_TOKEN: filevault-gateway-internal
+      GRPC_PORT: "50056"
+      LOG_LEVEL: info
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  gateway:
+    build:
+      context: ..
+      dockerfile: deployments/Dockerfile.gateway
+    environment:
+      GATEWAY_ADDR: ":8080"
+      JWT_SECRET: filevault-dev-secret
+      GATEWAY_INTERNAL_TOKEN: filevault-gateway-internal
+      AUTH_SERVICE_ADDR: auth-service:50051
+      FILE_SERVICE_ADDR: file-service:50052
+      VERSION_SERVICE_ADDR: version-service:50053
+      TEAM_SERVICE_ADDR: team-service:50054
+      CONFLICT_SERVICE_ADDR: conflict-service:50055
+      AUDIT_SERVICE_ADDR: audit-service:50056
+      LOG_LEVEL: info
+    ports:
+      - "8080:8080"
+    depends_on:
+      - auth-service
+      - file-service
+      - version-service
+      - team-service
+      - conflict-service
+      - audit-service
+
+volumes:
+  postgres-data:

@@ -1,0 +1,71 @@
+// FileVault Version Control Service
+// Authors: dyelubay, bsandykb
+syntax = "proto3";
+
+package version.v1;
+
+option go_package = "github.com/dyelubay/filevault/gen/go/version/v1;versionv1";
+
+service VersionService {
+  rpc GetFileHistory(GetFileHistoryRequest) returns (GetFileHistoryResponse);
+  rpc GetVersion(GetVersionRequest) returns (GetVersionResponse);
+  rpc CompareVersions(CompareVersionsRequest) returns (CompareVersionsResponse);
+  rpc RevertToVersion(RevertToVersionRequest) returns (RevertToVersionResponse);
+}
+
+message VersionEntry {
+  int32 version_number = 1;
+  string hash = 2;
+  int64 size = 3;
+  string author_id = 4;
+  string comment = 5;
+  int64 created_at = 6;
+}
+
+message GetFileHistoryRequest {
+  string user_id = 1;
+  string file_id = 2;
+}
+
+message GetFileHistoryResponse {
+  repeated VersionEntry versions = 1;
+}
+
+message GetVersionRequest {
+  string user_id = 1;
+  string file_id = 2;
+  int32 version_number = 3;
+}
+
+message GetVersionResponse {
+  VersionEntry version = 1;
+}
+
+message CompareVersionsRequest {
+  string user_id = 1;
+  string file_id = 2;
+  int32 version_a = 3;
+  int32 version_b = 4;
+}
+
+message CompareVersionsResponse {
+  bool identical = 1;
+  int64 size_a = 2;
+  int64 size_b = 3;
+  string hash_a = 4;
+  string hash_b = 5;
+  repeated string diff_lines = 6;
+}
+
+message RevertToVersionRequest {
+  string user_id = 1;
+  string file_id = 2;
+  int32 target_version = 3;
+  string comment = 4;
+  int32 expected_version = 5;
+}
+
+message RevertToVersionResponse {
+  int32 new_version_number = 1;
+  string hash = 2;
+}

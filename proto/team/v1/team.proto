@@ -1,0 +1,109 @@
+// FileVault Team Collaboration Service
+// Authors: dyelubay, bsandykb
+syntax = "proto3";
+
+package team.v1;
+
+option go_package = "github.com/dyelubay/filevault/gen/go/team/v1;teamv1";
+
+service TeamService {
+  rpc CreateTeam(CreateTeamRequest) returns (CreateTeamResponse);
+  rpc AddMember(AddMemberRequest) returns (AddMemberResponse);
+  rpc ListTeams(ListTeamsRequest) returns (ListTeamsResponse);
+  rpc ShareFile(ShareFileRequest) returns (ShareFileResponse);
+  rpc ListPermissions(ListPermissionsRequest) returns (ListPermissionsResponse);
+  rpc RevokePermission(RevokePermissionRequest) returns (RevokePermissionResponse);
+}
+
+enum PermissionLevel {
+  PERMISSION_LEVEL_UNSPECIFIED = 0;
+  PERMISSION_LEVEL_READ = 1;
+  PERMISSION_LEVEL_EDIT = 2;
+  PERMISSION_LEVEL_ADMIN = 3;
+}
+
+enum TeamRole {
+  TEAM_ROLE_UNSPECIFIED = 0;
+  TEAM_ROLE_MEMBER = 1;
+  TEAM_ROLE_ADMIN = 2;
+}
+
+message Team {
+  string id = 1;
+  string name = 2;
+  string owner_id = 3;
+  int64 created_at = 4;
+}
+
+message TeamMember {
+  string user_id = 1;
+  string username = 2;
+  TeamRole role = 3;
+}
+
+message FilePermission {
+  string id = 1;
+  string file_id = 2;
+  string user_id = 3;
+  string username = 4;
+  PermissionLevel level = 5;
+  int64 created_at = 6;
+}
+
+message CreateTeamRequest {
+  string user_id = 1;
+  string name = 2;
+}
+
+message CreateTeamResponse {
+  Team team = 1;
+}
+
+message AddMemberRequest {
+  string user_id = 1;
+  string team_id = 2;
+  string member_email = 3;
+  TeamRole role = 4;
+}
+
+message AddMemberResponse {
+  TeamMember member = 1;
+}
+
+message ListTeamsRequest {
+  string user_id = 1;
+}
+
+message ListTeamsResponse {
+  repeated Team teams = 1;
+}
+
+message ShareFileRequest {
+  string user_id = 1;
+  string file_id = 2;
+  string target_user_email = 3;
+  PermissionLevel level = 4;
+}
+
+message ShareFileResponse {
+  FilePermission permission = 1;
+}
+
+message ListPermissionsRequest {
+  string user_id = 1;
+  string file_id = 2;
+}
+
+message ListPermissionsResponse {
+  repeated FilePermission permissions = 1;
+}
+
+message RevokePermissionRequest {
+  string user_id = 1;
+  string file_id = 2;
+  string target_user_id = 3;
+}
+
+message RevokePermissionResponse {
+  bool success = 1;
+}

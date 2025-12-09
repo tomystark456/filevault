@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FileVault — Dropbox TeamVault</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            vault: {
+              950: '#060a12',
+              900: '#0c1220',
+              850: '#111827',
+              800: '#1a2332',
+              700: '#243044',
+              600: '#334155',
+            },
+            accent: {
+              DEFAULT: '#0061ff',
+              hover: '#0052d9',
+              soft: 'rgba(0, 97, 255, 0.12)',
+            },
+          },
+          boxShadow: {
+            glow: '0 0 40px rgba(0, 97, 255, 0.15)',
+            card: '0 4px 24px rgba(0, 0, 0, 0.35)',
+          },
+          animation: {
+            'fade-in': 'fadeIn 0.4s ease-out forwards',
+            'slide-up': 'slideUp 0.45s ease-out forwards',
+            'pulse-soft': 'pulseSoft 2s ease-in-out infinite',
+          },
+          keyframes: {
+            fadeIn: { from: { opacity: '0' }, to: { opacity: '1' } },
+            slideUp: { from: { opacity: '0', transform: 'translateY(12px)' }, to: { opacity: '1', transform: 'translateY(0)' } },
+            pulseSoft: { '0%, 100%': { opacity: '0.6' }, '50%': { opacity: '1' } },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body { font-family: 'DM Sans', system-ui, sans-serif; }
+    .mesh-bg {
+      background-color: #060a12;
+      background-image:
+        radial-gradient(ellipse 80% 60% at 10% -10%, rgba(0, 97, 255, 0.18), transparent),
+        radial-gradient(ellipse 60% 50% at 90% 0%, rgba(99, 102, 241, 0.12), transparent),
+        radial-gradient(ellipse 50% 40% at 50% 100%, rgba(16, 185, 129, 0.06), transparent);
+    }
+    .glass {
+      background: rgba(17, 24, 39, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .drop-zone-active { border-color: #0061ff !important; background: rgba(0, 97, 255, 0.08) !important; }
+    .timeline-line::before {
+      content: '';
+      position: absolute;
+      left: 11px;
+      top: 28px;
+      bottom: -8px;
+      width: 2px;
+      background: linear-gradient(to bottom, #334155, transparent);
+    }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+  </style>
+</head>
+<body class="mesh-bg min-h-screen text-slate-100 antialiased">
+  <div id="loading-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-vault-950/80 backdrop-blur-sm" aria-hidden="true">
+    <div class="flex flex-col items-center gap-3">
+      <div class="h-10 w-10 animate-spin rounded-full border-2 border-accent border-t-transparent" aria-hidden="true"></div>
+      <p class="text-sm text-slate-400">Загрузка…</p>
+    </div>
+  </div>
+
+  <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+    <header class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex items-center gap-4">
+        <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/15 shadow-glow ring-1 ring-accent/30" aria-hidden="true">
+          <svg class="h-6 w-6 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+          </svg>
+        </div>
+        <div>
+          <p class="text-xs font-medium uppercase tracking-[0.2em] text-accent">Dropbox TeamVault</p>
+          <h1 class="text-2xl font-bold tracking-tight text-white sm:text-3xl">FileVault</h1>
+        </div>
+      </div>
+      <div id="auth-status" class="flex items-center gap-2 text-sm text-slate-400" aria-live="polite"></div>
+    </header>
+
+    <!-- Auth -->
+    <section id="auth-section" class="mx-auto max-w-lg animate-fade-in">
+      <div class="mb-8 text-center">
+        <h2 class="text-xl font-semibold text-white sm:text-2xl">Безопасное хранилище для команды</h2>
+        <p class="mt-2 text-slate-400">Версии файлов, совместный доступ и полный аудит действий</p>
+      </div>
+
+      <article class="glass overflow-hidden rounded-2xl border border-white/5 shadow-card">
+        <div class="flex border-b border-white/5" role="tablist" aria-label="Аутентификация">
+          <button id="tab-login" type="button" role="tab" aria-selected="true" aria-controls="panel-login"
+            class="auth-tab flex-1 px-4 py-3 text-sm font-medium text-white transition-colors border-b-2 border-accent bg-accent/5"
+            tabindex="0">Вход</button>
+          <button id="tab-register" type="button" role="tab" aria-selected="false" aria-controls="panel-register"
+            class="auth-tab flex-1 px-4 py-3 text-sm font-medium text-slate-400 transition-colors border-b-2 border-transparent hover:text-white"
+            tabindex="0">Регистрация</button>
+        </div>
+
+        <div id="panel-login" role="tabpanel" class="p-6 sm:p-8">
+          <form id="login-form" class="space-y-5" aria-label="Форма входа">
+            <label class="block">
+              <span class="mb-1.5 block text-sm font-medium text-slate-300">Email</span>
+              <input id="login-email" type="email" required autocomplete="email"
+                class="input-field w-full rounded-xl border border-vault-600 bg-vault-950/80 px-4 py-2.5 text-white placeholder-slate-500 transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+                placeholder="you@company.com" aria-label="Email для входа" />
+            </label>
+            <label class="block">
+              <span class="mb-1.5 block text-sm font-medium text-slate-300">Пароль</span>
+              <input id="login-password" type="password" required autocomplete="current-password"
+                class="input-field w-full rounded-xl border border-vault-600 bg-vault-950/80 px-4 py-2.5 text-white transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+                aria-label="Пароль" />
+            </label>
+            <button type="submit"
+              class="btn-primary w-full rounded-xl bg-accent px-4 py-3 font-semibold text-white transition hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent/50"
+              aria-label="Войти">Войти</button>
+          </form>
+        </div>
+
+        <div id="panel-register" role="tabpanel" class="hidden p-6 sm:p-8">
+          <form id="register-form" class="space-y-5" aria-label="Форма регистрации">
+            <label class="block">
+              <span class="mb-1.5 block text-sm font-medium text-slate-300">Email</span>
+              <input id="register-email" type="email" required autocomplete="email"
+                class="input-field w-full rounded-xl border border-vault-600 bg-vault-950/80 px-4 py-2.5 text-white placeholder-slate-500 transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+                placeholder="you@company.com" aria-label="Email" />
+            </label>
+            <label class="block">
+              <span class="mb-1.5 block text-sm font-medium text-slate-300">Имя пользователя</span>
+              <input id="register-username" type="text" required autocomplete="username"
+                class="input-field w-full rounded-xl border border-vault-600 bg-vault-950/80 px-4 py-2.5 text-white transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+                aria-label="Имя пользователя" />
+            </label>
+            <label class="block">
+              <span class="mb-1.5 block text-sm font-medium text-slate-300">Пароль</span>
+              <input id="register-password" type="password" minlength="8" required autocomplete="new-password"
+                class="input-field w-full rounded-xl border border-vault-600 bg-vault-950/80 px-4 py-2.5 text-white transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+                aria-label="Пароль (минимум 8 символов)" />
+              <span class="mt-1 block text-xs text-slate-500">Минимум 8 символов</span>
+            </label>
+            <button type="submit"
+              class="btn-primary w-full rounded-xl bg-accent px-4 py-3 font-semibold text-white transition hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent/50"
+              aria-label="Зарегистрироваться">Создать аккаунт</button>
+          </form>
+        </div>
+      </article>
+    </section>
+
+    <!-- App -->
+    <section id="app-section" class="hidden animate-fade-in space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div id="stats-row" class="flex flex-wrap gap-3"></div>
+        <div class="flex gap-2">
+          <button id="refresh-btn" type="button"
+            class="inline-flex items-center gap-2 rounded-xl border border-vault-600 bg-vault-850 px-4 py-2 text-sm font-medium text-slate-300 transition hover:border-vault-600 hover:bg-vault-800 hover:text-white focus:outline-none focus:ring-2 focus:ring-accent/30"
+            aria-label="Обновить данные" tabindex="0">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+            Обновить
+          </button>
+          <button id="logout-btn" type="button"
+            class="inline-flex items-center gap-2 rounded-xl border border-red-900/50 bg-red-950/30 px-4 py-2 text-sm font-medium text-red-300 transition hover:bg-red-950/60 focus:outline-none focus:ring-2 focus:ring-red-500/30"
+            aria-label="Выйти" tabindex="0">Выйти</button>
+        </div>
+      </div>
+
+      <!-- Upload -->
+      <article class="glass rounded-2xl border border-white/5 p-6 shadow-card">
+        <h2 class="mb-4 flex items-center gap-2 text-lg font-semibold text-white">
+          <svg class="h-5 w-5 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg>
+          Загрузка файла
+        </h2>
+        <form id="upload-form" aria-label="Форма загрузки">
+          <div id="drop-zone"
+            class="group relative mb-4 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-vault-600 bg-vault-950/50 px-6 py-10 transition hover:border-accent/50 hover:bg-accent/5"
+            tabindex="0" role="button" aria-label="Перетащите файл или нажмите для выбора">
+            <input id="upload-file" type="file" class="absolute inset-0 cursor-pointer opacity-0" aria-label="Выберите файл" />
+            <svg class="mb-3 h-10 w-10 text-slate-500 transition group-hover:text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+            <p id="drop-zone-label" class="text-sm font-medium text-slate-300">Перетащите файл сюда или нажмите для выбора</p>
+            <p class="mt-1 text-xs text-slate-500">Дедупликация SHA-256 · максимум 64 МБ</p>
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <label class="block">
+              <span class="mb-1.5 block text-sm text-slate-400">Комментарий к версии</span>
+              <input id="upload-comment" type="text"
+                class="w-full rounded-xl border border-vault-600 bg-vault-950/80 px-4 py-2.5 text-white transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+                placeholder="Описание изменений" aria-label="Комментарий" />
+            </label>
+            <label class="block">
+              <span class="mb-1.5 block text-sm text-slate-400">ID файла (новая версия)</span>
+              <input id="upload-file-id" type="text" readonly
+                class="w-full rounded-xl border border-vault-600 bg-vault-800/50 px-4 py-2.5 font-mono text-xs text-slate-400 focus:outline-none"
+                placeholder="Выберите файл из списка" aria-label="ID существующего файла" />
+            </label>
+          </div>
+          <button type="submit"
+            class="mt-4 inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-2.5 font-semibold text-white transition hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-accent/50"
+            aria-label="Загрузить файл">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+            Загрузить
+          </button>
+        </form>
+        <p id="upload-message" class="mt-3 text-sm text-slate-400" aria-live="polite"></p>
+      </article>
+
+      <!-- Nav tabs -->
+      <nav class="flex gap-1 overflow-x-auto rounded-xl border border-white/5 bg-vault-900/60 p-1" role="tablist" aria-label="Разделы приложения">
+        <button type="button" data-panel="files" class="app-tab rounded-lg px-4 py-2 text-sm font-medium text-white bg-accent/20 ring-1 ring-accent/30" role="tab" aria-selected="true" tabindex="0">Файлы</button>
+        <button type="button" data-panel="share" class="app-tab rounded-lg px-4 py-2 text-sm font-medium text-slate-400 transition hover:text-white" role="tab" aria-selected="false" tabindex="0">Доступ</button>
+        <button type="button" data-panel="teams" class="app-tab rounded-lg px-4 py-2 text-sm font-medium text-slate-400 transition hover:text-white" role="tab" aria-selected="false" tabindex="0">Команды</button>
+        <button type="button" data-panel="audit" class="app-tab rounded-lg px-4 py-2 text-sm font-medium text-slate-400 transition hover:text-white" role="tab" aria-selected="false" tabindex="0">Аудит</button>
+      </nav>
+
+      <!-- Files panel -->
+      <div id="panel-files" class="app-panel grid gap-6 lg:grid-cols-5">
+        <article class="glass lg:col-span-2 rounded-2xl border border-white/5 p-5 shadow-card">
+          <div class="mb-4 flex items-center justify-between">
+            <h2 class="text-lg font-semibold text-white">Мои файлы</h2>
+            <span id="files-count" class="rounded-full bg-vault-800 px-2.5 py-0.5 text-xs font-medium text-slate-400">0</span>
+          </div>
+          <label class="mb-4 block">
+            <span class="sr-only">Поиск файлов</span>
+            <input id="files-search" type="search" placeholder="Поиск по имени…"
+              class="w-full rounded-xl border border-vault-600 bg-vault-950/80 px-4 py-2 text-sm text-white placeholder-slate-500 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+              aria-label="Поиск файлов" />
+          </label>
+          <ul id="files-list" class="scrollbar-thin max-h-[420px] space-y-2 overflow-y-auto pr-1" aria-label="Список файлов"></ul>
+        </article>
+
+        <article class="glass lg:col-span-3 rounded-2xl border border-white/5 p-5 shadow-card">
+          <div id="file-detail-empty" class="flex h-full min-h-[280px] flex-col items-center justify-center text-center">
+            <div class="mb-4 rounded-2xl bg-vault-800 p-4">
+              <svg class="h-10 w-10 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+            </div>
+            <p class="font-medium text-slate-300">Выберите файл</p>
+            <p class="mt-1 max-w-xs text-sm text-slate-500">История версий и действия появятся здесь</p>
+          </div>
+          <div id="file-detail" class="hidden">
+            <div class="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-white/5 pb-4">
+              <div>
+                <h3 id="selected-file-name" class="text-lg font-semibold text-white"></h3>
+                <p id="selected-file-meta" class="mt-1 font-mono text-xs text-slate-500"></p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button id="detail-download-btn" type="button"
+                  class="inline-flex items-center gap-1.5 rounded-lg bg-vault-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-vault-700 focus:outline-none focus:ring-2 focus:ring-accent/30"
+                  aria-label="Скачать файл" tabindex="0">Скачать</button>
+                <button id="detail-delete-btn" type="button"
+                  class="inline-flex items-center gap-1.5 rounded-lg bg-red-950/50 px-3 py-1.5 text-xs font-medium text-red-300 transition hover:bg-red-950 focus:outline-none focus:ring-2 focus:ring-red-500/30"
+                  aria-label="Удалить файл" tabindex="0">Удалить</button>
+              </div>
+            </div>
+            <h4 class="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-400">История версий</h4>
+            <ol id="history-list" class="space-y-0" aria-label="История версий"></ol>
+          </div>
+        </article>
+      </div>
+
+      <!-- Share panel -->
+      <div id="panel-share" class="app-panel hidden">
+        <article class="glass rounded-2xl border border-white/5 p-6 shadow-card">
+          <h2 class="mb-1 text-lg font-semibold text-white">Общий доступ</h2>
+          <p id="share-hint" class="mb-5 text-sm text-slate-400">Сначала выберите файл во вкладке «Файлы»</p>
+          <form id="share-form" class="grid gap-4 sm:grid-cols-3" aria-label="Форма доступа">
+            <input id="share-email" type="email" placeholder="email@example.com"
+              class="rounded-xl border border-vault-600 bg-vault-950/80 px-4 py-2.5 text-white placeholder-slate-500 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30 sm:col-span-1"
+              aria-label="Email пользователя" disabled />
+            <select id="share-level"
+              class="rounded-xl border border-vault-600 bg-vault-950/80 px-4 py-2.5 text-white focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+              aria-label="Уровень доступа" disabled>
+              <option value="read">Только чтение</option>
+              <option value="edit">Редактирование</option>
+              <option value="admin">Администратор</option>
+            </select>
+            <button type="submit"
+              class="rounded-xl bg-indigo-600 px-4 py-2.5 font-semibold text-white transition hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-400/50 disabled:cursor-not-allowed disabled:opacity-40"
+              aria-label="Поделиться файлом" disabled>Предоставить доступ</button>
+          </form>
+          <ul id="permissions-list" class="mt-5 space-y-2" aria-label="Список прав доступа"></ul>
+        </article>
+      </div>
+
+      <!-- Teams panel -->
+      <div id="panel-teams" class="app-panel hidden">
+        <article class="glass rounded-2xl border border-white/5 p-6 shadow-card">
+          <h2 class="mb-4 text-lg font-semibold text-white">Команды</h2>
+          <form id="team-form" class="mb-6 flex gap-3" aria-label="Создание команды">
+            <input id="team-name" type="text" placeholder="Название команды"
+              class="flex-1 rounded-xl border border-vault-600 bg-vault-950/80 px-4 py-2.5 text-white placeholder-slate-500 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+              aria-label="Название команды" />
+            <button type="submit"
+              class="rounded-xl bg-purple-600 px-5 py-2.5 font-semibold text-white transition hover:bg-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-400/50"
+              aria-label="Создать команду">Создать</button>
+          </form>
+          <ul id="teams-list" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Список команд"></ul>
+        </article>
+      </div>
+
+      <!-- Audit panel -->
+      <div id="panel-audit" class="app-panel hidden">
+        <article class="glass rounded-2xl border border-white/5 p-6 shadow-card">
+          <h2 class="mb-4 text-lg font-semibold text-white">Журнал аудита</h2>
+          <ul id="audit-list" class="scrollbar-thin max-h-[480px] space-y-2 overflow-y-auto text-sm" aria-label="Журнал аудита"></ul>
+        </article>
+      </div>
+    </section>
+
+    <footer class="mt-16 border-t border-white/5 pt-8 text-center text-sm text-slate-500">
+      <p>FileVault — авторы: <strong class="text-slate-400">dyelubay</strong> &amp; <strong class="text-slate-400">bsandykb</strong></p>
+      <p class="mt-1">Dropbox TeamVault · внутренний прототип</p>
+    </footer>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="pointer-events-none fixed bottom-6 right-6 z-50 hidden max-w-sm translate-y-2 opacity-0 transition-all duration-300" role="alert" aria-live="assertive">
+    <div id="toast-inner" class="flex items-start gap-3 rounded-xl border border-white/10 bg-vault-850 px-4 py-3 shadow-card">
+      <span id="toast-icon" class="mt-0.5 text-lg" aria-hidden="true"></span>
+      <p id="toast-message" class="text-sm text-slate-200"></p>
+    </div>
+  </div>
+
+  <!-- Confirm modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="glass w-full max-w-md animate-slide-up rounded-2xl border border-white/10 p-6 shadow-card">
+      <h3 id="confirm-title" class="text-lg font-semibold text-white">Подтверждение</h3>
+      <p id="confirm-message" class="mt-2 text-sm text-slate-400"></p>
+      <div class="mt-6 flex justify-end gap-3">
+        <button id="confirm-cancel" type="button"
+          class="rounded-xl border border-vault-600 px-4 py-2 text-sm font-medium text-slate-300 transition hover:bg-vault-800 focus:outline-none focus:ring-2 focus:ring-accent/30"
+          aria-label="Отмена">Отмена</button>
+        <button id="confirm-ok" type="button"
+          class="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-500 focus:outline-none focus:ring-2 focus:ring-red-400/50"
+          aria-label="Подтвердить">Подтвердить</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

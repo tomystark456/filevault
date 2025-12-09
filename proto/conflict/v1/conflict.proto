@@ -1,0 +1,38 @@
+// FileVault Conflict Resolution Service
+// Authors: dyelubay, bsandykb
+syntax = "proto3";
+
+package conflict.v1;
+
+option go_package = "github.com/dyelubay/filevault/gen/go/conflict/v1;conflictv1";
+
+service ConflictService {
+  rpc DetectConflict(DetectConflictRequest) returns (DetectConflictResponse);
+  rpc SuggestMerge(SuggestMergeRequest) returns (SuggestMergeResponse);
+}
+
+message DetectConflictRequest {
+  string user_id = 1;
+  string file_id = 2;
+  int32 expected_version = 3;
+}
+
+message DetectConflictResponse {
+  bool has_conflict = 1;
+  int32 current_version = 2;
+  int32 expected_version = 3;
+  string message = 4;
+}
+
+message SuggestMergeRequest {
+  string user_id = 1;
+  string file_id = 2;
+  bytes local_content = 3;
+  int32 base_version = 4;
+}
+
+message SuggestMergeResponse {
+  bool merge_possible = 1;
+  bytes merged_content = 2;
+  string message = 3;
+}

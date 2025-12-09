@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: filevault
+          POSTGRES_PASSWORD: filevault
+          POSTGRES_DB: filevault
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U filevault -d filevault"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+
+      - name: Install buf
+        run: go install github.com/bufbuild/buf/cmd/buf@latest
+
+      - name: Generate protobuf
+        run: make proto
+
+      - name: Vet
+        run: make vet
+
+      - name: Check formatting
+        run: test -z "$(gofmt -l .)"
+
+      - name: Build
+        run: make build
+
+      - name: Unit tests
+        run: make test
+
+      - name: Integration tests
+        env:
+          DATABASE_URL: postgres://filevault:filevault@localhost:5432/filevault?sslmode=disable
+          JWT_SECRET: ci-test-secret
+          GATEWAY_INTERNAL_TOKEN: ci-gateway-internal
+        run: make test-integration
